@@ -1,0 +1,187 @@
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: #f0f2f5;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c0c4cc;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #909399;
+}
+
+.page-container {
+  padding: 20px;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #303133;
+  margin: 0;
+}
+
+.card-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+  margin: 0 0 16px 0;
+  padding-left: 10px;
+  border-left: 3px solid #409eff;
+}
+
+.status-tag-pending {
+  background-color: #fdf6ec;
+  color: #e6a23c;
+  border-color: #faecd8;
+}
+
+.status-tag-approved {
+  background-color: #ecf5ff;
+  color: #409eff;
+  border-color: #d9ecff;
+}
+
+.status-tag-scheduled {
+  background-color: #f0f9eb;
+  color: #67c23a;
+  border-color: #e1f3d8;
+}
+
+.status-tag-in-progress {
+  background-color: #67c23a;
+  color: #fff;
+  border-color: #67c23a;
+}
+
+.status-tag-completed {
+  background-color: #909399;
+  color: #fff;
+  border-color: #909399;
+}
+
+.status-tag-cancelled {
+  background-color: #f56c6c;
+  color: #fff;
+  border-color: #f56c6c;
+}
+
+.status-tag-timeout {
+  background-color: #e6a23c;
+  color: #fff;
+  border-color: #e6a23c;
+}
+
+.priority-emergency {
+  color: #f56c6c;
+  font-weight: bold;
+}
+
+.priority-urgent {
+  color: #e6a23c;
+  font-weight: bold;
+}
+
+.priority-normal {
+  color: #909399;
+}
+
+.form-item-compact .el-form-item {
+  margin-bottom: 16px;
+}
+
+.surgery-card {
+  border: 1px solid #ebeef5;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.surgery-card:hover {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
+}
+
+.surgery-card-emergency {
+  border-left: 4px solid #f56c6c;
+}
+
+.surgery-card-urgent {
+  border-left: 4px solid #e6a23c;
+}
+
+.surgery-card-normal {
+  border-left: 4px solid #409eff;
+}
+
+.timeline-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-bottom: 1px dashed #ebeef5;
+}
+
+.timeline-item:last-child {
+  border-bottom: none;
+}
+
+.timeline-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 12px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.timeline-dot-success {
+  background-color: #67c23a;
+}
+
+.timeline-dot-waiting {
+  background-color: #e6a23c;
+}
+
+.timeline-dot-reject {
+  background-color: #f56c6c;
+}
+
+.timeline-dot-current {
+  background-color: #409eff;
+  box-shadow: 0 0 0 4px rgba(64, 158, 255, 0.2);
+}
