@@ -215,7 +215,8 @@ import { useScheduleStore } from '@/stores/scheduleStore'
 import { useWaitlistStore } from '@/stores/waitlistStore'
 import { Bell } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import type { User, Notification } from '@/types'
+import type { User, Notification, ApprovalNode } from '@/types'
+import { getPendingStatusesByNode } from '@/utils/stateMachine'
 import dayjs from 'dayjs'
 
 const route = useRoute()
@@ -239,14 +240,14 @@ const waitlistCount = computed(() => waitlistStore.waitingCount)
 const approvalCount = computed(() => {
   const role = currentUser.value?.role
   if (!role) return 0
-  const statusMap: Record<string, string> = {
-    surgeon: 'pending_approval',
-    anesthesiologist: 'approved_by_surgeon',
-    director: 'approved_by_anesthesiologist'
+  const roleNodeMap: Record<string, ApprovalNode> = {
+    surgeon: 'surgeon',
+    anesthesiologist: 'anesthesiologist',
+    director: 'director'
   }
-  const targetStatus = statusMap[role]
-  if (!targetStatus) return 0
-  return scheduleStore.schedules.filter(s => s.status === targetStatus).length
+  const node = roleNodeMap[role] || null
+  const statuses = getPendingStatusesByNode(node)
+  return scheduleStore.schedules.filter(s => statuses.includes(s.status)).length
 })
 
 const switchableUsers = computed(() => appStore.users.filter(u => u.active))

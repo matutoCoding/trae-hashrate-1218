@@ -15,8 +15,7 @@
             {{ getCurrentNodeLabel(row) }}
           </el-tag>
         </template>
-      </el-table-column>
-      <el-table-column label="宠物信息" width="180">
+      </el-table-column>      <el-table-column label="宠物信息" width="180">
         <template #default="{ row }">
           <div style="font-weight: 500">{{ row.petInfo.name }}</div>
           <div style="font-size: 12px; color: #909399">
@@ -67,21 +66,21 @@
             详情
           </el-button>
           <el-button
-            v-if="canEdit && isMyTurn(row)"
+            v-if="canEdit && isMyEditTurn(row)"
             size="small"
             link
             type="primary"
             @click="$emit('edit', row)"
           >编辑重填</el-button>
           <el-button
-            v-if="canApprove && isMyTurn(row)"
+            v-if="canApprove && isMyApprovalTurn(row)"
             size="small"
             link
             type="success"
             @click="$emit('approve', row)"
           >通过</el-button>
           <el-button
-            v-if="canApprove && isMyTurn(row)"
+            v-if="canApprove && isMyApprovalTurn(row)"
             size="small"
             link
             type="danger"
@@ -96,7 +95,7 @@
 <script setup lang="ts">
 import type { SurgerySchedule, ScheduleStatus, Pet, ApprovalRecord, ApprovalNode } from '@/types'
 import { SCHEDULE_STATUS_LABELS, PET_SPECIES_LABELS, APPROVAL_NODE_LABELS } from '@/types'
-import { getApprovalNodeByStatus } from '@/utils/stateMachine'
+import { getApprovalNodeByStatus, getEditorNodeByStatus, isRejectedStatus } from '@/utils/stateMachine'
 
 const props = defineProps<{
   list: SurgerySchedule[]
@@ -137,11 +136,18 @@ function nodeTagType(row: SurgerySchedule): any {
   return 'info'
 }
 
-function isMyTurn(row: SurgerySchedule) {
+function isMyApprovalTurn(row: SurgerySchedule) {
   const myNode = nodeByRole[props.currentRole]
   if (!myNode) return props.currentRole === 'admin'
-  const current = getCurrentNode(row)
+  const current = getApprovalNodeByStatus(row.status)
   return current === myNode
+}
+
+function isMyEditTurn(row: SurgerySchedule) {
+  const myNode = nodeByRole[props.currentRole]
+  if (!myNode) return props.currentRole === 'admin'
+  const editorNode = getEditorNodeByStatus(row.status)
+  return editorNode === myNode
 }
 
 function petSpeciesLabel(s: Pet['species']) { return PET_SPECIES_LABELS[s] }

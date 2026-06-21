@@ -20,7 +20,9 @@ export const useWaitlistStore = defineStore('waitlist', {
           if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
             return priorityOrder[a.priority] - priorityOrder[b.priority]
           }
-          return a.createdAt.localeCompare(b.createdAt)
+          const aTime = a.enqueuedAt || a.createdAt
+          const bTime = b.enqueuedAt || b.createdAt
+          return aTime.localeCompare(bTime)
         })
     },
 
@@ -38,15 +40,17 @@ export const useWaitlistStore = defineStore('waitlist', {
       this.items = waitlistRepository.findAll()
     },
 
-    add(item: Omit<WaitlistItem, 'id' | 'waitlistNo' | 'queuePosition' | 'status' | 'createdAt' | 'updatedAt'>): WaitlistItem {
+    add(item: Omit<WaitlistItem, 'id' | 'waitlistNo' | 'queuePosition' | 'status' | 'createdAt' | 'updatedAt' | 'enqueuedAt'>): WaitlistItem {
+      const now = new Date().toISOString()
       const newItem: WaitlistItem = {
         ...item,
         id: generateId(),
         waitlistNo: generateWaitlistNo(),
         queuePosition: 0,
         status: 'waiting',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        createdAt: now,
+        enqueuedAt: now,
+        updatedAt: now
       }
       const saved = waitlistRepository.save(newItem)
       waitlistRepository.updatePositions()
@@ -109,10 +113,12 @@ export const useWaitlistStore = defineStore('waitlist', {
       const item = waitlistRepository.findById(id)
       if (!item) return null
 
+      const now = new Date().toISOString()
       item.status = 'waiting'
       item.notifiedAt = undefined
       item.notificationDeadline = undefined
-      item.updatedAt = new Date().toISOString()
+      item.enqueuedAt = now
+      item.updatedAt = now
 
       const saved = waitlistRepository.save(item)
       waitlistRepository.updatePositions()

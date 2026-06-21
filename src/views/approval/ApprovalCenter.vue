@@ -150,12 +150,12 @@
 import { ref, computed } from 'vue'
 import { useAppStore } from '@/stores/appStore'
 import { useScheduleStore } from '@/stores/scheduleStore'
-import type { SurgerySchedule, ApprovalNode, User } from '@/types'
+import type { SurgerySchedule, ApprovalNode, User as UserType } from '@/types'
 import { APPROVAL_NODE_LABELS } from '@/types'
-import { approveSchedule, rejectSchedule } from '@/utils/stateMachine'
+import { approveSchedule, rejectSchedule, getPendingStatusesByNode } from '@/utils/stateMachine'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  Stamp, Clock, List, CircleCheck, CircleClose, User, Stethoscope, OfficeBuilding
+  Stamp, Clock, List, CircleCheck, CircleClose, User as UserIcon, OfficeBuilding
 } from '@element-plus/icons-vue'
 import ApprovalTable from './components/ApprovalTable.vue'
 import ScheduleDetailDialog from '../schedule/components/ScheduleDetailDialog.vue'
@@ -171,7 +171,7 @@ const editDialogVisible = ref(false)
 const currentSchedule = ref<SurgerySchedule | null>(null)
 const editingSchedule = ref<SurgerySchedule | null>(null)
 
-const currentUser = computed<User | null>(() => appStore.currentUser)
+const currentUser = computed<UserType | null>(() => appStore.currentUser)
 const currentRole = computed(() => currentUser.value?.role || 'admin')
 
 const currentRoleLabel = computed(() => {
@@ -207,9 +207,9 @@ const nodeByRole: Record<string, ApprovalNode | null> = {
 const myApprovalNode = computed<ApprovalNode | null>(() => nodeByRole[currentRole.value])
 
 const pendingStatusByNode: Record<ApprovalNode, string[]> = {
-  surgeon: ['pending_approval', 'rejected_surgeon'],
-  anesthesiologist: ['approved_by_surgeon', 'rejected_anesthesiologist'],
-  director: ['approved_by_anesthesiologist', 'rejected_director']
+  surgeon: getPendingStatusesByNode('surgeon'),
+  anesthesiologist: getPendingStatusesByNode('anesthesiologist'),
+  director: getPendingStatusesByNode('director')
 }
 
 const myPendingList = computed(() => {
@@ -266,7 +266,7 @@ const approvalCards = computed(() => {
       node: 'surgeon' as ApprovalNode,
       title: '主刀医生审批',
       desc: '审核手术适应症与方案',
-      icon: User,
+      icon: UserIcon,
       class: 'card-surgeon',
       pending: allSchedules.filter(s => pendingStatusByNode.surgeon.includes(s.status)).length,
       approved: allSchedules.filter(s => ['approved_by_surgeon', 'approved_by_anesthesiologist', 'approved_by_director', 'scheduled', 'checked_in', 'in_progress', 'completed'].includes(s.status)).length,
@@ -277,7 +277,7 @@ const approvalCards = computed(() => {
       node: 'anesthesiologist' as ApprovalNode,
       title: '麻醉医师审批',
       desc: '评估麻醉风险与方案',
-      icon: Stethoscope,
+      icon: Stamp,
       class: 'card-anesthesiologist',
       pending: allSchedules.filter(s => pendingStatusByNode.anesthesiologist.includes(s.status)).length,
       approved: allSchedules.filter(s => ['approved_by_anesthesiologist', 'approved_by_director', 'scheduled', 'checked_in', 'in_progress', 'completed'].includes(s.status)).length,

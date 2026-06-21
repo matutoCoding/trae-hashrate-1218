@@ -466,14 +466,14 @@ async function onSubmit() {
 
     if (isEdit.value && props.schedule) {
       const originalStatus = props.schedule.status
-      const updated: SurgerySchedule = {
+      const updated = {
         ...props.schedule,
         ...formData,
         operatingTableName: table?.name || formData.operatingTableName,
         surgeonName: surgeon?.name || formData.surgeonName,
         anesthesiologistName: anes?.name || '',
         checkInDeadline
-      }
+      } as SurgerySchedule
       let saved: SurgerySchedule
       if (
         originalStatus.startsWith('rejected') ||

@@ -458,7 +458,7 @@ async function onSubmit() {
 
     if (
       schedule.value.status === 'approved_by_surgeon' ||
-      schedule.value.status === 'rejected_anesthesiologist'
+      schedule.value.status === 'rejected_director'
     ) {
       const assessor = anesthesiologists.value.find(u => u.id === formData.assessorId)
       if (assessor) {

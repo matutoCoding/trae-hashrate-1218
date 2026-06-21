@@ -18,7 +18,7 @@ export interface StateTransition {
 
 export const APPROVAL_TRANSITIONS: StateTransition[] = [
   {
-    from: ['pending_approval', 'rejected_by_anesthesiologist', 'rejected_surgeon'],
+    from: ['pending_approval', 'rejected_surgeon', 'rejected_anesthesiologist'],
     to: 'approved_by_surgeon',
     action: 'approve',
     node: 'surgeon'
@@ -30,14 +30,14 @@ export const APPROVAL_TRANSITIONS: StateTransition[] = [
     node: 'surgeon'
   },
   {
-    from: ['approved_by_surgeon', 'rejected_by_director'],
+    from: ['approved_by_surgeon', 'rejected_director'],
     to: 'approved_by_anesthesiologist',
     action: 'approve',
     node: 'anesthesiologist'
   },
   {
     from: ['approved_by_surgeon'],
-    to: 'rejected_by_anesthesiologist',
+    to: 'rejected_anesthesiologist',
     action: 'reject',
     node: 'anesthesiologist'
   },
@@ -49,7 +49,7 @@ export const APPROVAL_TRANSITIONS: StateTransition[] = [
   },
   {
     from: ['approved_by_anesthesiologist'],
-    to: 'rejected_by_director',
+    to: 'rejected_director',
     action: 'reject',
     node: 'director'
   }
@@ -66,7 +66,7 @@ export const OPERATION_TRANSITIONS: StateTransition[] = [
       'scheduled', 'checked_in', 'in_progress',
       'approved_by_director', 'approved_by_anesthesiologist',
       'approved_by_surgeon', 'pending_approval',
-      'rejected_surgeon', 'rejected_by_anesthesiologist', 'rejected_by_director'
+      'rejected_surgeon', 'rejected_anesthesiologist', 'rejected_director'
     ],
     to: 'cancelled',
     action: 'cancel'
@@ -78,13 +78,8 @@ export const ALL_TRANSITIONS = [...APPROVAL_TRANSITIONS, ...OPERATION_TRANSITION
 export function getApprovalNodeByStatus(status: ScheduleStatus): ApprovalNode | null {
   switch (status) {
     case 'pending_approval':
-    case 'rejected_surgeon':
-      return 'surgeon'
-    case 'rejected_by_anesthesiologist':
       return 'surgeon'
     case 'approved_by_surgeon':
-      return 'anesthesiologist'
-    case 'rejected_by_director':
       return 'anesthesiologist'
     case 'approved_by_anesthesiologist':
       return 'director'
@@ -99,10 +94,9 @@ export function getEditorNodeByStatus(status: ScheduleStatus): ApprovalNode | nu
   switch (status) {
     case 'pending_approval':
     case 'rejected_surgeon':
+    case 'rejected_anesthesiologist':
       return 'surgeon'
-    case 'rejected_by_anesthesiologist':
-      return 'surgeon'
-    case 'rejected_by_director':
+    case 'rejected_director':
       return 'anesthesiologist'
     default:
       return null
@@ -140,14 +134,35 @@ export function getStatusAfterResubmit(status: ScheduleStatus): ScheduleStatus |
   switch (status) {
     case 'pending_approval':
     case 'rejected_surgeon':
+    case 'rejected_anesthesiologist':
       return 'approved_by_surgeon'
-    case 'rejected_by_anesthesiologist':
+    case 'rejected_director':
       return 'approved_by_anesthesiologist'
-    case 'rejected_by_director':
-      return 'approved_by_director'
     default:
       return null
   }
+}
+
+export function getPendingStatusesByNode(node: ApprovalNode | null): ScheduleStatus[] {
+  if (!node) return []
+  switch (node) {
+    case 'surgeon':
+      return ['pending_approval', 'rejected_surgeon', 'rejected_anesthesiologist']
+    case 'anesthesiologist':
+      return ['approved_by_surgeon', 'rejected_director']
+    case 'director':
+      return ['approved_by_anesthesiologist']
+    default:
+      return []
+  }
+}
+
+export function getEditorStatuses(): ScheduleStatus[] {
+  return ['pending_approval', 'rejected_surgeon', 'rejected_anesthesiologist', 'rejected_director']
+}
+
+export function isRejectedStatus(status: ScheduleStatus): boolean {
+  return status.startsWith('rejected_')
 }
 
 export function canTransition(

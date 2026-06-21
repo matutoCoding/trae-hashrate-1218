@@ -209,16 +209,20 @@ export const waitlistRepository = {
         if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
           return priorityOrder[a.priority] - priorityOrder[b.priority]
         }
-        return a.createdAt.localeCompare(b.createdAt)
+        const aTime = a.enqueuedAt || a.createdAt
+        const bTime = b.enqueuedAt || b.createdAt
+        return aTime.localeCompare(bTime)
       })
   },
   save(item: WaitlistItem): WaitlistItem {
     const items = this.findAll()
     const index = items.findIndex(w => w.id === item.id)
-    item.updatedAt = new Date().toISOString()
+    const now = new Date().toISOString()
+    item.updatedAt = now
     if (index >= 0) {
       items[index] = item
     } else {
+      if (!item.enqueuedAt) item.enqueuedAt = item.createdAt || now
       items.push(item)
     }
     writeToStorage(STORAGE_KEYS.WAITLIST, items)

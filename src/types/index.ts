@@ -127,6 +127,7 @@ export interface WaitlistItem {
   scheduledScheduleId?: string
   contactPhone: string
   createdAt: string
+  enqueuedAt: string
   updatedAt: string
 }
 
