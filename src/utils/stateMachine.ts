@@ -18,7 +18,7 @@ export interface StateTransition {
 
 export const APPROVAL_TRANSITIONS: StateTransition[] = [
   {
-    from: ['pending_approval', 'rejected_surgeon'],
+    from: ['pending_approval', 'rejected_by_anesthesiologist', 'rejected_surgeon'],
     to: 'approved_by_surgeon',
     action: 'approve',
     node: 'surgeon'
@@ -30,26 +30,26 @@ export const APPROVAL_TRANSITIONS: StateTransition[] = [
     node: 'surgeon'
   },
   {
-    from: ['approved_by_surgeon', 'rejected_anesthesiologist'],
+    from: ['approved_by_surgeon', 'rejected_by_director'],
     to: 'approved_by_anesthesiologist',
     action: 'approve',
     node: 'anesthesiologist'
   },
   {
     from: ['approved_by_surgeon'],
-    to: 'rejected_anesthesiologist',
+    to: 'rejected_by_anesthesiologist',
     action: 'reject',
     node: 'anesthesiologist'
   },
   {
-    from: ['approved_by_anesthesiologist', 'rejected_director'],
+    from: ['approved_by_anesthesiologist'],
     to: 'approved_by_director',
     action: 'approve',
     node: 'director'
   },
   {
     from: ['approved_by_anesthesiologist'],
-    to: 'rejected_director',
+    to: 'rejected_by_director',
     action: 'reject',
     node: 'director'
   }
@@ -65,7 +65,8 @@ export const OPERATION_TRANSITIONS: StateTransition[] = [
     from: [
       'scheduled', 'checked_in', 'in_progress',
       'approved_by_director', 'approved_by_anesthesiologist',
-      'approved_by_surgeon', 'pending_approval'
+      'approved_by_surgeon', 'pending_approval',
+      'rejected_surgeon', 'rejected_by_anesthesiologist', 'rejected_by_director'
     ],
     to: 'cancelled',
     action: 'cancel'
@@ -79,12 +80,30 @@ export function getApprovalNodeByStatus(status: ScheduleStatus): ApprovalNode | 
     case 'pending_approval':
     case 'rejected_surgeon':
       return 'surgeon'
+    case 'rejected_by_anesthesiologist':
+      return 'surgeon'
     case 'approved_by_surgeon':
-    case 'rejected_anesthesiologist':
+      return 'anesthesiologist'
+    case 'rejected_by_director':
       return 'anesthesiologist'
     case 'approved_by_anesthesiologist':
-    case 'rejected_director':
       return 'director'
+    case 'approved_by_director':
+      return null
+    default:
+      return null
+  }
+}
+
+export function getEditorNodeByStatus(status: ScheduleStatus): ApprovalNode | null {
+  switch (status) {
+    case 'pending_approval':
+    case 'rejected_surgeon':
+      return 'surgeon'
+    case 'rejected_by_anesthesiologist':
+      return 'surgeon'
+    case 'rejected_by_director':
+      return 'anesthesiologist'
     default:
       return null
   }
@@ -112,6 +131,20 @@ export function getPreviousApprovalNode(current: ApprovalNode | null): ApprovalN
       return 'surgeon'
     case 'director':
       return 'anesthesiologist'
+    default:
+      return null
+  }
+}
+
+export function getStatusAfterResubmit(status: ScheduleStatus): ScheduleStatus | null {
+  switch (status) {
+    case 'pending_approval':
+    case 'rejected_surgeon':
+      return 'approved_by_surgeon'
+    case 'rejected_by_anesthesiologist':
+      return 'approved_by_anesthesiologist'
+    case 'rejected_by_director':
+      return 'approved_by_director'
     default:
       return null
   }
@@ -166,7 +199,9 @@ export function createApprovalNotification(
   const title = action === 'approve' ? '审批通过通知' : '审批驳回通知'
   const content = action === 'approve'
     ? `${schedule.scheduleNo} 已通过审批，宠物：${schedule.petInfo.name}，手术：${schedule.surgeryTypeName}`
-    : `${schedule.scheduleNo} 被驳回，宠物：${schedule.petInfo.name}，原因：${comment || '未填写'}`
+    : `${schedule.scheduleNo} 被${nodeLabel(node)}驳回，宠物：${schedule.petInfo.name}，原因：${comment || '未填写'}`
+
+  const recipientRole = action === 'reject' ? getApprovalNodeByStatus(schedule.status) : undefined
 
   const notification: Notification = {
     id: generateId(),
@@ -176,10 +211,19 @@ export function createApprovalNotification(
     relatedId: schedule.id,
     relatedType: 'schedule',
     read: false,
-    recipientRole: action === 'reject' ? getPreviousApprovalNode(node) ?? undefined : undefined,
+    recipientRole,
     createdAt: new Date().toISOString()
   }
   return notificationRepository.save(notification)
+}
+
+function nodeLabel(node: ApprovalNode) {
+  const map: Record<ApprovalNode, string> = {
+    surgeon: '主刀',
+    anesthesiologist: '麻醉',
+    director: '主任'
+  }
+  return map[node]
 }
 
 export function createSystemNotification(
@@ -214,12 +258,13 @@ export function approveSchedule(
   }
 
   addApprovalRecord(schedule, node, approver, 'approve', comment)
-  schedule.status = targetStatus
-  schedule.currentApprovalNode = getApprovalNodeByStatus(targetStatus)
 
   if (targetStatus === 'approved_by_director') {
     schedule.status = 'scheduled'
     schedule.currentApprovalNode = null
+  } else {
+    schedule.status = targetStatus
+    schedule.currentApprovalNode = getApprovalNodeByStatus(targetStatus)
   }
 
   createApprovalNotification(schedule, node, 'approve')
@@ -239,9 +284,34 @@ export function rejectSchedule(
 
   addApprovalRecord(schedule, node, approver, 'reject', comment)
   schedule.status = targetStatus
-  schedule.currentApprovalNode = node
+  schedule.currentApprovalNode = getApprovalNodeByStatus(targetStatus)
 
   createApprovalNotification(schedule, node, 'reject', comment)
+  return scheduleRepository.save(schedule)
+}
+
+export function resubmitSchedule(schedule: SurgerySchedule): SurgerySchedule | null {
+  const targetStatus = getStatusAfterResubmit(schedule.status)
+  if (!targetStatus) {
+    return null
+  }
+
+  if (targetStatus === 'approved_by_director') {
+    schedule.status = 'scheduled'
+    schedule.currentApprovalNode = null
+  } else {
+    schedule.status = targetStatus
+    schedule.currentApprovalNode = getApprovalNodeByStatus(targetStatus)
+  }
+
+  createSystemNotification(
+    'approval',
+    '排期重填已提交',
+    `${schedule.scheduleNo} 已重新提交审批，宠物：${schedule.petInfo.name}`,
+    schedule.id,
+    'schedule'
+  )
+
   return scheduleRepository.save(schedule)
 }
 

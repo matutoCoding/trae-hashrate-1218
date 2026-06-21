@@ -52,7 +52,7 @@ onMounted(() => {
 })
 </script>
 
-<style lang="scss">
+<style>
 html, body, #app {
   height: 100%;
   margin: 0;

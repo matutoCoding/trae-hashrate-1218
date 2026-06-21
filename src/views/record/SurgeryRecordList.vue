@@ -280,27 +280,36 @@ const surgeons = computed(() => appStore.surgeons)
 const records = computed(() => appStore.records)
 
 const filteredData = computed(() => {
-  let list = [...records.value]
+  const list = records.value
+    .filter(r => r && r.petInfo)
+    .map(r => ({
+      ...r,
+      petInfo: r.petInfo || { name: '未知', species: 'dog' as const, breed: '', weight: 0, ownerName: '', ownerPhone: '' },
+      anesthesiaAgents: Array.isArray(r.anesthesiaAgents) ? r.anesthesiaAgents : [],
+      medications: Array.isArray(r.medications) ? r.medications : [],
+      assistants: Array.isArray(r.assistants) ? r.assistants : []
+    }))
+  let result = [...list]
   if (filters.dateRange && filters.dateRange.length === 2) {
-    list = list.filter(r => r.surgeryDate >= filters.dateRange![0] && r.surgeryDate <= filters.dateRange![1])
+    result = result.filter(r => r.surgeryDate >= filters.dateRange![0] && r.surgeryDate <= filters.dateRange![1])
   }
   if (filters.tableId) {
-    list = list.filter(r => r.operatingTableId === filters.tableId)
+    result = result.filter(r => r.operatingTableId === filters.tableId)
   }
   if (filters.surgeonId) {
-    list = list.filter(r => r.surgeonId === filters.surgeonId)
+    result = result.filter(r => r.surgeonId === filters.surgeonId)
   }
   if (filters.keyword) {
     const kw = filters.keyword.toLowerCase()
-    list = list.filter(r =>
-      r.petInfo.name.toLowerCase().includes(kw) ||
-      r.petInfo.ownerName.toLowerCase().includes(kw) ||
-      r.petInfo.ownerPhone.includes(kw) ||
-      (r.scheduleId && r.scheduleId.toLowerCase().includes(kw)) ||
-      r.id.toLowerCase().includes(kw)
+    result = result.filter(r =>
+      (r.petInfo.name || '').toLowerCase().includes(kw) ||
+      (r.petInfo.ownerName || '').toLowerCase().includes(kw) ||
+      (r.petInfo.ownerPhone || '').includes(kw) ||
+      (r.scheduleId || '').toLowerCase().includes(kw) ||
+      (r.id || '').toLowerCase().includes(kw)
     )
   }
-  return list.sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
+  return result.sort((a, b) => (b.recordedAt || '').localeCompare(a.recordedAt || ''))
 })
 
 const pagedData = computed(() => {

@@ -242,6 +242,7 @@ import type { SurgerySchedule, Pet, SurgeryType, OperatingTable } from '@/types'
 import { PET_SPECIES_LABELS } from '@/types'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
+import { resubmitSchedule, getApprovalNodeByStatus } from '@/utils/stateMachine'
 
 const props = defineProps<{
   modelValue: boolean
@@ -464,23 +465,25 @@ async function onSubmit() {
     }
 
     if (isEdit.value && props.schedule) {
+      const originalStatus = props.schedule.status
       const updated: SurgerySchedule = {
         ...props.schedule,
         ...formData,
         operatingTableName: table?.name || formData.operatingTableName,
         surgeonName: surgeon?.name || formData.surgeonName,
         anesthesiologistName: anes?.name || '',
-        checkInDeadline,
-        status: props.schedule.status.startsWith('rejected')
-          ? 'pending_approval'
-          : props.schedule.status === 'pending_approval'
-          ? 'pending_approval'
-          : props.schedule.status,
-        currentApprovalNode: props.schedule.status.startsWith('rejected') || props.schedule.status === 'pending_approval'
-          ? 'surgeon'
-          : props.schedule.currentApprovalNode
+        checkInDeadline
       }
-      const saved = scheduleStore.updateSchedule(updated)
+      let saved: SurgerySchedule
+      if (
+        originalStatus.startsWith('rejected') ||
+        originalStatus === 'pending_approval'
+      ) {
+        const resubmitted = resubmitSchedule(updated)
+        saved = resubmitted || updated
+      } else {
+        saved = scheduleStore.updateSchedule(updated)
+      }
       emit('saved', saved)
     } else {
       const scheduleData = {

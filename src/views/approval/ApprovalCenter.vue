@@ -329,6 +329,9 @@ async function handleApprove(s: SurgerySchedule) {
     if (r) {
       ElMessage.success(`已通过${APPROVAL_NODE_LABELS[myApprovalNode.value]}审批`)
       scheduleStore.loadAll()
+      if (currentSchedule.value?.id === s.id) {
+        currentSchedule.value = scheduleStore.schedules.find(x => x.id === s.id) || null
+      }
     } else {
       ElMessage.error('当前状态不允许审批通过')
     }
@@ -350,6 +353,9 @@ async function handleReject(s: SurgerySchedule) {
     if (r) {
       ElMessage.success(`已驳回，退回上一步修改`)
       scheduleStore.loadAll()
+      if (currentSchedule.value?.id === s.id) {
+        currentSchedule.value = scheduleStore.schedules.find(x => x.id === s.id) || null
+      }
     } else {
       ElMessage.error('当前状态不允许驳回')
     }

@@ -515,12 +515,12 @@ async function handleRequeue(item: WaitlistItem) {
       '确认',
       { type: 'warning' }
     )
-    item.status = 'waiting'
-    item.notifiedAt = undefined
-    item.notificationDeadline = undefined
-    waitlistStore.update(item)
-    waitlistStore['updatePositions']()
-    ElMessage.success('已重新排队')
+    const r = waitlistStore.requeue(item.id)
+    if (r) {
+      ElMessage.success('已重新排队')
+    } else {
+      ElMessage.error('重新排队失败')
+    }
   } catch { /* cancelled */ }
 }
 

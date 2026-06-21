@@ -82,7 +82,7 @@ export const useWaitlistStore = defineStore('waitlist', {
 
     notify(id: string): WaitlistItem | null {
       const item = waitlistRepository.findById(id)
-      if (!item || item.status !== 'waiting') return null
+      if (!item || (item.status !== 'waiting' && item.status !== 'notified' && item.status !== 'scheduled')) return null
 
       const now = new Date()
       const deadline = new Date(now.getTime() + this.notificationTimeoutMinutes * 60 * 1000)
@@ -100,6 +100,22 @@ export const useWaitlistStore = defineStore('waitlist', {
       )
 
       const saved = waitlistRepository.save(item)
+      waitlistRepository.updatePositions()
+      this.load()
+      return saved
+    },
+
+    requeue(id: string): WaitlistItem | null {
+      const item = waitlistRepository.findById(id)
+      if (!item) return null
+
+      item.status = 'waiting'
+      item.notifiedAt = undefined
+      item.notificationDeadline = undefined
+      item.updatedAt = new Date().toISOString()
+
+      const saved = waitlistRepository.save(item)
+      waitlistRepository.updatePositions()
       this.load()
       return saved
     },
@@ -190,7 +206,8 @@ export const useWaitlistStore = defineStore('waitlist', {
       const waiting = this.waitingItems
       for (const item of waiting) {
         if (item.preferredDate && item.preferredDate !== date) continue
-        return this.confirm(item.id, tableId, date, startTime, endTime)
+        const notified = this.notify(item.id)
+        return { waitlist: notified, schedule: null }
       }
       return { waitlist: null, schedule: null }
     }

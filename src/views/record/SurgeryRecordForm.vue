@@ -444,6 +444,22 @@ function onCancel() {
 }
 
 function onSaveDraft() {
+  if (!formData.petId) {
+    ElMessage.warning('请选择宠物')
+    return
+  }
+  if (!formData.operatingTableId) {
+    ElMessage.warning('请选择手术台')
+    return
+  }
+  if (!formData.surgeonId) {
+    ElMessage.warning('请选择主刀医生')
+    return
+  }
+  if (!formData.surgeryDate || !formData.startTime || !formData.endTime) {
+    ElMessage.warning('请填写手术日期和开始/结束时间')
+    return
+  }
   try {
     const data = buildRecordData()
     surgeryRecordRepository.save(data)
