@@ -120,15 +120,25 @@ const nodeByRole: Record<string, ApprovalNode | null> = {
 }
 
 function getCurrentNode(s: SurgerySchedule): ApprovalNode | null {
+  if (isRejectedStatus(s.status)) {
+    switch (s.status) {
+      case 'rejected_surgeon': return 'surgeon'
+      case 'rejected_anesthesiologist': return 'anesthesiologist'
+      case 'rejected_director': return 'director'
+    }
+  }
   return getApprovalNodeByStatus(s.status)
 }
 
 function getCurrentNodeLabel(s: SurgerySchedule) {
   const n = getCurrentNode(s)
-  return n ? APPROVAL_NODE_LABELS[n] : '-'
+  const label = n ? APPROVAL_NODE_LABELS[n] : '-'
+  if (isRejectedStatus(s.status)) return `${label}驳回待重填`
+  return label
 }
 
 function nodeTagType(row: SurgerySchedule): any {
+  if (isRejectedStatus(row.status)) return 'danger'
   const n = getCurrentNode(row)
   if (n === 'surgeon') return 'primary'
   if (n === 'anesthesiologist') return 'success'
@@ -144,6 +154,7 @@ function isMyApprovalTurn(row: SurgerySchedule) {
 }
 
 function isMyEditTurn(row: SurgerySchedule) {
+  if (!isRejectedStatus(row.status)) return false
   const myNode = nodeByRole[props.currentRole]
   if (!myNode) return props.currentRole === 'admin'
   const editorNode = getEditorNodeByStatus(row.status)

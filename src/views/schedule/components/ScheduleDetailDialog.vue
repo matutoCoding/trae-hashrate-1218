@@ -331,7 +331,8 @@ interface FlowNode {
 const approvalNodes = computed<FlowNode[]>(() => {
   if (!props.schedule) return []
   const s = props.schedule
-  const current = getApprovalNodeByStatus(s.status)
+  const currentApprovalNode = getApprovalNodeByStatus(s.status)
+  const rejectedNode = getRejectedNodeByStatus(s.status)
   const nodes: ApprovalNode[] = ['surgeon', 'anesthesiologist', 'director']
 
   return nodes.map(node => {
@@ -345,9 +346,9 @@ const approvalNodes = computed<FlowNode[]>(() => {
 
     if (approvedRecord) {
       status = 'approved'
-    } else if (rejectedRecord && s.status.startsWith('rejected') && current === node) {
+    } else if (rejectedNode === node && rejectedRecord) {
       status = 'rejected'
-    } else if (current === node) {
+    } else if (currentApprovalNode === node) {
       status = 'current'
     }
 
@@ -366,6 +367,19 @@ const approvalNodes = computed<FlowNode[]>(() => {
     }
   })
 })
+
+function getRejectedNodeByStatus(status: ScheduleStatus): ApprovalNode | null {
+  switch (status) {
+    case 'rejected_surgeon':
+      return 'surgeon'
+    case 'rejected_anesthesiologist':
+      return 'anesthesiologist'
+    case 'rejected_director':
+      return 'director'
+    default:
+      return null
+  }
+}
 
 function getFlowDotClass(status: FlowNode['status']) {
   return {

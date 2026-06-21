@@ -242,7 +242,7 @@ import type { SurgerySchedule, Pet, SurgeryType, OperatingTable } from '@/types'
 import { PET_SPECIES_LABELS } from '@/types'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
-import { resubmitSchedule, getApprovalNodeByStatus } from '@/utils/stateMachine'
+import { resubmitSchedule, getApprovalNodeByStatus, isRejectedStatus } from '@/utils/stateMachine'
 
 const props = defineProps<{
   modelValue: boolean
@@ -475,10 +475,7 @@ async function onSubmit() {
         checkInDeadline
       } as SurgerySchedule
       let saved: SurgerySchedule
-      if (
-        originalStatus.startsWith('rejected') ||
-        originalStatus === 'pending_approval'
-      ) {
+      if (isRejectedStatus(originalStatus)) {
         const resubmitted = resubmitSchedule(updated)
         saved = resubmitted || updated
       } else {
